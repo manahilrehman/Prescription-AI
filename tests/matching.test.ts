@@ -5,6 +5,10 @@ import {
   parseIngredients,
 } from "@/lib/medicines/matching";
 import { findVerifiedCheaperGeneric } from "@/lib/medicines/cheaperOption";
+import {
+  extractCoreIngredientFromDescription,
+  normalizeIngredientForUsCatalog,
+} from "@/lib/medicines/externalApis";
 import type { MedicineCatalogItem } from "@/types/prescription";
 
 function makeItem(
@@ -236,5 +240,17 @@ describe("Medicine matching & verified price comparison", () => {
     expect(found).not.toBeNull();
     expect(found?.brand_name).toBe("Calamox");
     expect(found?.price).toBe(310);
+  });
+
+  it("normalizes common INN active ingredient names to USAN equivalents", () => {
+    expect(normalizeIngredientForUsCatalog("Paracetamol")).toBe("acetaminophen");
+    expect(normalizeIngredientForUsCatalog("Salbutamol")).toBe("albuterol");
+    expect(normalizeIngredientForUsCatalog("Pregabalin")).toBe("pregabalin");
+    expect(
+      extractCoreIngredientFromDescription("8 HOUR ACETAMINOPHEN ER 650 MG")
+    ).toBe("acetaminophen");
+    expect(
+      extractCoreIngredientFromDescription("PREGABALIN 100 MG CAPSULE")
+    ).toBe("pregabalin");
   });
 });
