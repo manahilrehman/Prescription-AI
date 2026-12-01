@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireAuthenticatedUser } from "@/lib/supabase/server";
+import { searchLiveOfficialCatalog } from "@/lib/medicines/externalApis";
+import type { MedicineCatalogItem } from "@/types/prescription";
 
 export async function GET(request: Request) {
   const auth = await requireAuthenticatedUser();
@@ -42,5 +44,60 @@ export async function GET(request: Request) {
     );
   }
 
-  return NextResponse.json({ medicines: data ?? [] });
+  const localResults = (data ?? []) as MedicineCatalogItem[];
+  let liveResults: MedicineCatalogItem[] = [];
+
+  if (q) {
+    liveResults = await searchLiveOfficialCatalog({ query: q, dosageForm });
+  } else if (localResults.length === 0) {
+    // Automatically resolve live official records for the user's scanned medicines
+    const { data: rxRows } = await auth.supabase
+      .from("prescriptions")
+      .select("prescription_medicines(generic_name, confirmed_medicine_name, extracted_name)")
+      .eq("user_id", auth.user.id)
+      .order("created_at", { ascending: false })
+      .limit(5);
+
+    const uniqueTerms = new Set<string>();
+    for (const rx of rxRows ?? []) {
+      const meds =
+        (rx.prescription_medicines as Array<{
+          generic_name?: string | null;
+          confirmed_medicine_name?: string | null;
+          extracted_name?: string | null;
+        }>) ?? [];
+      for (const m of meds) {
+        const term = (
+          m.generic_name ||
+          m.confirmed_medicine_name ||
+          m.extracted_name ||
+          ""
+        ).trim();
+        if (term && uniqueTerms.size < 4) {
+          uniqueTerms.add(term);
+        }
+      }
+    }
+
+    if (uniqueTerms.size > 0) {
+      const batches = await Promise.all(
+        Array.from(uniqueTerms).map((term) =>
+          searchLiveOfficialCatalog({ query: term, dosageForm })
+        )
+      );
+      liveResults = batches.flat().slice(0, 24);
+    }
+  }
+
+  const seenReg = new Set(
+    localResults.map((item) => item.registration_number.toUpperCase())
+  );
+  const merged = [
+    ...localResults,
+    ...liveResults.filter(
+      (item) => !seenReg.has(item.registration_number.toUpperCase())
+    ),
+  ];
+
+  return NextResponse.json({ medicines: merged });
 }

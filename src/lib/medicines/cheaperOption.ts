@@ -4,6 +4,7 @@ import {
   getLatestVerifiedPrice,
   parseIngredients,
 } from "@/lib/medicines/matching";
+import { findLiveVerifiedCheaperGeneric } from "@/lib/medicines/externalApis";
 import type {
   CheaperGenericOption,
   MedicineCatalogItem,
@@ -98,7 +99,13 @@ export async function attachVerifiedCheaperGenerics(
       }
 
       if (!sourceItem) {
-        return { ...med, cheaper_generic_option: null };
+        const liveCheaper = await findLiveVerifiedCheaperGeneric({
+          medicineName: med.confirmed_medicine_name || med.extracted_name,
+          genericName: med.generic_name,
+          strength: med.strength,
+          dosageForm: med.dosage_form,
+        });
+        return { ...med, cheaper_generic_option: liveCheaper };
       }
 
       const ingredients = parseIngredients(sourceItem.active_ingredients);
@@ -115,10 +122,17 @@ export async function attachVerifiedCheaperGenerics(
         .neq("id", sourceItem.id)
         .limit(40);
 
-      const cheaper = findVerifiedCheaperGeneric(
-        sourceItem,
-        (candidates ?? []) as MedicineCatalogItem[]
-      );
+      const cheaper =
+        findVerifiedCheaperGeneric(
+          sourceItem,
+          (candidates ?? []) as MedicineCatalogItem[]
+        ) ??
+        (await findLiveVerifiedCheaperGeneric({
+          medicineName: med.confirmed_medicine_name || med.extracted_name,
+          genericName: med.generic_name || sourceItem.generic_name,
+          strength: med.strength || sourceItem.strength,
+          dosageForm: med.dosage_form || sourceItem.dosage_form,
+        }));
 
       return {
         ...med,

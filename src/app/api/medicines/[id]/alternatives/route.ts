@@ -4,6 +4,7 @@ import {
   compareVerifiedMedicines,
   parseIngredients,
 } from "@/lib/medicines/matching";
+import { getLiveMedicineWithAlternatives } from "@/lib/medicines/externalApis";
 import type { MedicineCatalogItem } from "@/types/prescription";
 
 export async function GET(
@@ -16,6 +17,21 @@ export async function GET(
   }
 
   const { id } = await context.params;
+  if (id.startsWith("nadac:") || id.startsWith("fda:")) {
+    const live = await getLiveMedicineWithAlternatives(decodeURIComponent(id));
+    if (!live) {
+      return NextResponse.json(
+        { error: "Medicine record could not be resolved from official registries." },
+        { status: 404 }
+      );
+    }
+    return NextResponse.json({
+      source: live.source,
+      alternatives: live.alternatives,
+      disclaimer:
+        "Informational comparison only (live CMS NADAC & openFDA data). Never substitute or alter a prescribed medicine without confirmation from a qualified doctor or licensed pharmacist.",
+    });
+  }
   const { data: source, error: sourceErr } = await auth.supabase
     .from("medicine_catalog")
     .select("*, medicine_prices(*)")
