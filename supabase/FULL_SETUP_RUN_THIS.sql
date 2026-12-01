@@ -341,7 +341,9 @@ SET search_path = public
 AS $$
 BEGIN
   IF NEW.role IS DISTINCT FROM OLD.role THEN
-    IF current_setting('role', true) <> 'service_role' AND NOT public.is_admin(auth.uid()) THEN
+    IF current_user NOT IN ('postgres', 'supabase_admin')
+       AND current_setting('role', true) <> 'service_role'
+       AND NOT public.is_admin(auth.uid()) THEN
       RAISE EXCEPTION 'Only administrators or server service role may change user roles';
     END IF;
   END IF;
