@@ -1,36 +1,29 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Prescription AI — Doctor's Prescription Digitizer & Assistant
+
+A full-stack healthcare web application that converts handwritten prescription images into structured, user-verifiable digital medicine tables using **Next.js (App Router + TypeScript)**, **Supabase (PostgreSQL, Auth, Private Storage, Realtime)**, **Google Gemini (`gemini-3.8-flash`)**, **Tailwind CSS**, **Three.js / React Three Fiber**, and **Zod**.
+
+## Key Capabilities
+
+- **Secure Authentication & Profile Management:** Registration, login, email verification, forgot/reset password, private avatar storage, preferences, and account deletion via Supabase Auth.
+- **Private Prescription Upload & AI Digitization:** Validated JPG/JPEG/PNG uploads stored in private user-scoped Supabase Storage buckets, processed server-side with Google Gemini (`gemini-3.8-flash`), strictly validated with Zod, and returned with `null` + verification flags for unclear handwriting.
+- **Human-in-the-Loop Verification:** Side-by-side original image viewer, inline row editing, per-medicine verification checkboxes, printable/downloadable summaries, and prominent medical safety notices.
+- **Verified Medicine Catalog & Composition Matching:** Administrator CSV importer with source tracking, duplicate rejection, and strict matching across active ingredients, combination compositions, strength, dosage form, release formulation, and pack-size-validated verified prices.
+- **3D Healthcare Experience:** Interactive Three.js / React Three Fiber visuals on the homepage, dashboard, scanner, and 3D presentation page with automatic WebGL detection and 2D fallback.
+
+## Project Structure
+
+- `src/app/` — Pages (`/` Home, `/about`, `/login`, `/register`, `/forgot-password`, `/reset-password`, `/presentation`, `/dashboard/*`, `/admin/medicines`) & Route Handlers (`/api/*`, `/auth/callback`)
+- `src/lib/` — Environment validation, Supabase SSR & admin clients, Google Gemini extraction service, medicine matching & price engine, CSV importer, and Zod schemas
+- `src/components/` — 3D Three.js components (`3d/`), Dashboard layout & Results editor (`dashboard/`), shared UI (`ui/`)
+- `supabase/migrations/` — PostgreSQL schema (`001_initial_schema.sql`) and RLS + private storage policies (`002_storage_and_rls.sql`)
+- `tests/` — Vitest automated test suite
 
 ## Getting Started
 
-First, run the development server:
+See [SETUP.md](./SETUP.md) for complete environment, Supabase SQL migration, private storage, Gemini API key, and CSV catalog import instructions.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+```powershell
+npm.cmd install
+npm.cmd test
+npm.cmd run dev
 ```
-
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
-
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
