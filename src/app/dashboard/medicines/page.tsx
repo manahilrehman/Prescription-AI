@@ -6,11 +6,8 @@ import { useSearchParams } from "next/navigation";
 import {
   AlertCircle,
   AlertTriangle,
-  Building2,
   CheckCircle2,
   Database,
-  ExternalLink,
-  Info,
   Pill,
   Search,
   Tag,
@@ -35,6 +32,10 @@ interface ExtractedMedicineEntry {
   prescriptionTitle: string;
   createdAt: string;
   medicine: PrescriptionMedicine;
+}
+
+function formatUnitPrice(price: number): string {
+  return price < 1 ? price.toFixed(4) : price.toFixed(2);
 }
 
 function getLatestPrice(item: MedicineCatalogItem) {
@@ -406,170 +407,160 @@ function MedicinesCatalogContent() {
               <div className="glass-card rounded-3xl p-8 text-center">
                 <Pill className="mx-auto h-10 w-10 text-[#24364D]" />
                 <h3 className="mt-3 text-lg font-bold text-[#F1F5FA]">
-                  Reference Catalog Not Imported Yet
+                  Search Official Medicine &amp; Generic Pricing Records
                 </h3>
                 <p className="mx-auto mt-1.5 max-w-lg text-xs text-[#A7B5C9]">
                   {query || dosageForm !== "All" || verifiedOnly
-                    ? "No reference catalog entries matched your search criteria."
-                    : "Verified brand prices and cheaper generic comparisons appear here once a permitted reference medicine dataset is imported."}
+                    ? "No medicines matched your search criteria. Try searching by generic ingredient (e.g., Pregabalin, Paracetamol, Amoxicillin, Ibuprofen)."
+                    : "Type any medicine or generic name above to automatically fetch verified FDA & CMS NADAC medicine records and cheaper generic comparisons."}
                 </p>
-                {profile?.role === "admin" && (
-                  <Link
-                    href="/admin/medicines"
-                    className="mt-4 inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#20BFD5] to-[#398BFF] px-5 py-2.5 text-sm font-bold text-[#080E1B]"
-                  >
-                    <Database className="h-4 w-4" />
-                    Go to Admin CSV Import
-                  </Link>
-                )}
               </div>
             ) : (
               <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-            {medicines.map((item) => {
-              const latestPrice = getLatestPrice(item);
-              return (
-                <div
-                  key={item.id}
-                  className="glass-card flex flex-col justify-between rounded-3xl p-6 transition hover:border-[#20BFD5]/45 hover:bg-[#172840]"
-                >
-                  <div>
-                    <div className="flex flex-wrap items-start justify-between gap-2">
-                      <div>
-                        <span className="rounded-full border border-[#24364D] bg-[#0D1628] px-2.5 py-0.5 text-[11px] font-semibold text-[#A7B5C9]">
-                          Reg #: {item.registration_number}
-                        </span>
-                        <h3 className="mt-2 text-xl font-extrabold text-[#F1F5FA]">
-                          {item.brand_name}
-                        </h3>
-                        <p className="text-sm font-semibold text-[#20BFD5]">
-                          Generic: {item.generic_name}
-                        </p>
-                      </div>
-                      <span
-                        className={`rounded-full px-2.5 py-1 text-[11px] font-bold capitalize ${item.verification_status === "verified"
-                          ? "border border-emerald-500/35 bg-emerald-500/15 text-emerald-300"
-                          : "border border-amber-500/35 bg-amber-500/15 text-amber-300"
-                          }`}
-                      >
-                        {item.verification_status}
-                      </span>
-                    </div>
-
-                    <div className="mt-4 space-y-2 rounded-2xl border border-[#24364D] bg-[#0D1628] p-4 text-xs text-[#A7B5C9]">
-                      <p>
-                        <strong className="text-[#F1F5FA]">
-                          Active Ingredients:
-                        </strong>{" "}
-                        {item.active_ingredients}
-                      </p>
-                      <p>
-                        <strong className="text-[#F1F5FA]">
-                          Strength &amp; Form:
-                        </strong>{" "}
-                        {item.strength} • {item.dosage_form}
-                        {item.release_formulation
-                          ? ` (${item.release_formulation})`
-                          : ""}
-                      </p>
-                      <p className="flex items-center gap-1.5">
-                        <Building2 className="h-3.5 w-3.5 text-[#20BFD5]" />
-                        <span>
-                          <strong className="text-[#F1F5FA]">
-                            Manufacturer:
-                          </strong>{" "}
-                          {item.manufacturer} • Pack: {item.pack_size}
-                        </span>
-                      </p>
-                    </div>
-
-                    <div className="mt-4 rounded-2xl border border-[#24364D] bg-[#0D1628]/70 p-3.5 text-xs">
-                      {latestPrice ? (
-                        <div className="space-y-1">
-                          <div className="flex items-center justify-between">
-                            <span className="inline-flex items-center gap-1 font-bold text-emerald-300">
-                              <Tag className="h-3.5 w-3.5" />
-                              {latestPrice.currency}{" "}
-                              {Number(latestPrice.price).toFixed(2)} (
-                              {latestPrice.pack_size})
-                            </span>
-                            <span className="text-[11px] text-[#A7B5C9]">
-                              Effective: {latestPrice.effective_date}
-                            </span>
-                          </div>
-                          <p className="text-[11px] text-[#A7B5C9]">
-                            Price Source: {latestPrice.source_name} • Verified{" "}
-                            {new Date(
-                              latestPrice.last_verified_at
-                            ).toLocaleDateString()}
-                          </p>
-                        </div>
-                      ) : (
-                        <p className="text-[#A7B5C9]">
-                          {PRICE_UNAVAILABLE_MESSAGE}
-                        </p>
-                      )}
-                    </div>
-                  </div>
-
-                  <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[#24364D] pt-3">
-                    <div className="flex items-center gap-1.5 text-[11px] text-[#A7B5C9]">
-                      <Info className="h-3.5 w-3.5 text-[#20BFD5]" />
-                      <span>Source: {item.source_name}</span>
-                      {item.source_url && (
-                        <a
-                          href={item.source_url}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="text-[#20BFD5] hover:underline"
-                        >
-                          <ExternalLink className="h-3 w-3" />
-                        </a>
-                      )}
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => void openAlternatives(item.id)}
-                      className="rounded-xl bg-gradient-to-r from-[#20BFD5] to-[#398BFF] px-3.5 py-2 text-xs font-bold text-[#080E1B] hover:brightness-110"
+                {medicines.map((item) => {
+                  const latestPrice = getLatestPrice(item);
+                  return (
+                    <div
+                      key={item.id}
+                      className="glass-card flex flex-col justify-between rounded-3xl p-6 transition hover:border-[#20BFD5]/45 hover:bg-[#172840]"
                     >
-                      Check Equivalents &amp; Prices
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
+                      <div>
+                        <div className="flex flex-wrap items-start justify-between gap-2">
+                          <div>
+                            <h3 className="text-xl font-extrabold text-[#F1F5FA]">
+                              {item.brand_name}
+                            </h3>
+                            <p className="text-sm font-semibold text-[#20BFD5]">
+                              Generic: {item.generic_name}
+                            </p>
+                          </div>
+                          <span className="rounded-full border border-[#24364D] bg-[#0D1628] px-2.5 py-1 text-[11px] font-semibold text-[#A7B5C9]">
+                            {item.strength} • {item.dosage_form}
+                          </span>
+                        </div>
+
+                        <div className="mt-4 rounded-2xl border border-[#24364D] bg-[#0D1628]/70 p-3.5 text-xs">
+                          {latestPrice ? (
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="inline-flex items-center gap-1.5 font-bold text-emerald-300">
+                                <Tag className="h-3.5 w-3.5" />
+                                Price: {latestPrice.currency}{" "}
+                                {formatUnitPrice(Number(latestPrice.price))} (
+                                {latestPrice.pack_size})
+                              </span>
+                            </div>
+                          ) : (
+                            <p className="text-[#A7B5C9]">
+                              {PRICE_UNAVAILABLE_MESSAGE}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="mt-4 flex justify-end border-t border-[#24364D] pt-3">
+                        <button
+                          type="button"
+                          onClick={() => void openAlternatives(item.id)}
+                          className="rounded-xl bg-gradient-to-r from-[#20BFD5] to-[#398BFF] px-4 py-2 text-xs font-bold text-[#080E1B] hover:brightness-110"
+                        >
+                          Check Cheaper Generic &amp; Price
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             )}
           </>
         )}
       </div>
 
-      {/* Alternatives & Price Comparison Modal */}
-      <Modal
-        open={altModalOpen}
-        onClose={() => setAltModalOpen(false)}
-        title={
-          selectedMedicine
-            ? `Composition & Price Comparison: ${selectedMedicine.brand_name}`
-            : "Composition & Price Comparison"
-        }
-        subtitle="Strict ingredient, strength, dosage form, and pack-size matching"
-        maxWidthClass="max-w-3xl"
-      >
-        {altLoading ? (
-          <SkeletonCard lines={4} />
-        ) : altError ? (
-          <div className="rounded-xl border border-red-500/35 bg-red-950/35 p-4 text-sm text-red-200">
-            {altError}
-          </div>
-        ) : alternatives.length === 0 ? (
-          <div className="rounded-2xl border border-[#24364D] bg-[#0D1628] p-6 text-center text-sm text-[#A7B5C9]">
-            No other catalog products share an active ingredient with this
-            record.
-          </div>
-        ) : (
+      {/* Alternatives & Price Comparison Modal */ }
+  <Modal
+    open={altModalOpen}
+    onClose={() => setAltModalOpen(false)}
+    title={
+      selectedMedicine
+        ? `Price & Generic Comparison: ${selectedMedicine.brand_name}`
+        : "Price & Generic Comparison"
+    }
+    subtitle={
+      selectedMedicine
+        ? `${selectedMedicine.generic_name} • ${selectedMedicine.strength} • ${selectedMedicine.dosage_form}`
+        : "Same formula, strength, and dosage form"
+    }
+    maxWidthClass="max-w-3xl"
+  >
+    {altLoading ? (
+      <SkeletonCard lines={4} />
+    ) : altError ? (
+      <div className="rounded-xl border border-red-500/35 bg-red-950/35 p-4 text-sm text-red-200">
+        {altError}
+      </div>
+    ) : alternatives.length === 0 ? (
+      <div className="rounded-2xl border border-[#24364D] bg-[#0D1628] p-6 text-center text-sm text-[#A7B5C9]">
+        No verified equivalents with pricing found for this strength and form.
+      </div>
+    ) : (
+      (() => {
+        const selectedPrice = selectedMedicine
+          ? getLatestPrice(selectedMedicine)
+          : null;
+        const cheaperMatches = alternatives.filter(
+          (a) =>
+            a.match_type === "exact_composition_match" &&
+            a.latest_verified_price !== null &&
+            selectedPrice !== null &&
+            Number(a.latest_verified_price.price) < Number(selectedPrice.price)
+        );
+        const bestCheaper = cheaperMatches[0] ?? null;
+
+        return (
           <div className="max-h-[65vh] space-y-3 overflow-y-auto pr-1">
+            {selectedPrice && (
+              <div className="rounded-2xl border border-[#24364D] bg-[#0D1628] p-3.5 text-xs">
+                <p className="text-[#A7B5C9]">
+                  Selected Medicine Price:{" "}
+                  <strong className="text-[#F1F5FA]">
+                    {selectedPrice.currency}{" "}
+                    {formatUnitPrice(Number(selectedPrice.price))} (
+                    {selectedPrice.pack_size})
+                  </strong>
+                </p>
+                {bestCheaper && bestCheaper.latest_verified_price ? (
+                  <div className="mt-2 rounded-xl border border-emerald-500/35 bg-emerald-950/30 p-3 text-emerald-300">
+                    <p className="font-bold">
+                      Cheaper Generic Option: {bestCheaper.candidate.brand_name}{" "}
+                      ({bestCheaper.candidate.generic_name})
+                    </p>
+                    <p className="mt-0.5 font-semibold">
+                      {bestCheaper.latest_verified_price.currency}{" "}
+                      {formatUnitPrice(
+                        Number(bestCheaper.latest_verified_price.price)
+                      )}{" "}
+                      vs {selectedPrice.currency}{" "}
+                      {formatUnitPrice(Number(selectedPrice.price))} (
+                      {bestCheaper.latest_verified_price.pack_size})
+                    </p>
+                  </div>
+                ) : (
+                  <p className="mt-1 font-semibold text-emerald-300">
+                    Already at the lowest verified price in this strength and form.
+                  </p>
+                )}
+              </div>
+            )}
+
             {alternatives.map((alt) => {
               const badge = matchBadge(alt.match_type);
+              const altPrice = alt.latest_verified_price;
+              const isStrictlyCheaper = Boolean(
+                alt.match_type === "exact_composition_match" &&
+                  altPrice &&
+                  selectedPrice &&
+                  Number(altPrice.price) < Number(selectedPrice.price)
+              );
+
               return (
                 <div
                   key={alt.candidate.id}
@@ -578,43 +569,38 @@ function MedicinesCatalogContent() {
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div>
                       <p className="text-sm font-bold text-[#F1F5FA]">
-                        {alt.candidate.brand_name} (
-                        {alt.candidate.generic_name})
+                        {alt.candidate.brand_name}
                       </p>
-                      <p className="mt-0.5 text-[#A7B5C9]">
-                        {alt.candidate.active_ingredients} •{" "}
-                        {alt.candidate.strength} • {alt.candidate.dosage_form} •
-                        Pack: {alt.candidate.pack_size}
-                      </p>
-                      <p className="text-[#A7B5C9]">
-                        Manufacturer: {alt.candidate.manufacturer}
+                      <p className="text-[#20BFD5]">
+                        Generic: {alt.candidate.generic_name} •{" "}
+                        {alt.candidate.strength} • {alt.candidate.dosage_form}
                       </p>
                     </div>
                     <span
-                      className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-bold ${badge.cls}`}
+                      className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-bold ${
+                        isStrictlyCheaper
+                          ? "border-emerald-500/45 bg-emerald-500/20 text-emerald-300"
+                          : badge.cls
+                      }`}
                     >
-                      {alt.match_type === "exact_composition_match" && (
-                        <CheckCircle2 className="h-3 w-3" />
+                      {isStrictlyCheaper ? (
+                        <>
+                          <CheckCircle2 className="h-3 w-3" />
+                          Cheaper Option
+                        </>
+                      ) : (
+                        badge.label
                       )}
-                      {badge.label}
                     </span>
                   </div>
-                  <p className="mt-2 text-[#A7B5C9]">
-                    {alt.reasons.join(" ")}
-                  </p>
-                  <div className="mt-2 rounded-xl border border-[#24364D] bg-[#121F33] p-2.5">
-                    {alt.latest_verified_price ? (
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="font-bold text-emerald-300">
-                          {alt.latest_verified_price.currency}{" "}
-                          {Number(alt.latest_verified_price.price).toFixed(2)} (
-                          {alt.latest_verified_price.pack_size})
-                        </span>
-                        <span className="text-[11px] text-[#A7B5C9]">
-                          {alt.price_comparison_note} (Effective:{" "}
-                          {alt.latest_verified_price.effective_date})
-                        </span>
-                      </div>
+
+                  <div className="mt-2.5 rounded-xl border border-[#24364D] bg-[#121F33] p-2.5">
+                    {altPrice ? (
+                      <span className="font-bold text-emerald-300">
+                        Price: {altPrice.currency}{" "}
+                        {formatUnitPrice(Number(altPrice.price))} (
+                        {altPrice.pack_size})
+                      </span>
                     ) : (
                       <span className="text-[#A7B5C9]">
                         {PRICE_UNAVAILABLE_MESSAGE}
@@ -624,13 +610,15 @@ function MedicinesCatalogContent() {
                 </div>
               );
             })}
-            <p className="pt-2 text-[11px] text-amber-300">
+            <p className="pt-1 text-[11px] text-amber-300">
               {GENERIC_SUBSTITUTION_NOTICE}
             </p>
           </div>
-        )}
-      </Modal>
-    </DashboardShell>
+        );
+      })()
+    )}
+  </Modal>
+    </DashboardShell >
   );
 }
 

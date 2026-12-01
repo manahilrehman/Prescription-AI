@@ -692,10 +692,19 @@ export function ResultsView({ prescriptionId }: { prescriptionId?: string }) {
                                     <Tag className="h-3 w-3" />
                                     Cheaper Generic: {med.cheaper_generic_option.brand_name} (
                                     {med.cheaper_generic_option.currency}{" "}
-                                    {med.cheaper_generic_option.price.toFixed(2)})
+                                    {med.cheaper_generic_option.price < 1
+                                      ? med.cheaper_generic_option.price.toFixed(4)
+                                      : med.cheaper_generic_option.price.toFixed(2)}{" "}
+                                    vs{" "}
+                                    {med.cheaper_generic_option.reference_currency}{" "}
+                                    {med.cheaper_generic_option.reference_brand_price < 1
+                                      ? med.cheaper_generic_option.reference_brand_price.toFixed(4)
+                                      : med.cheaper_generic_option.reference_brand_price.toFixed(2)}
+                                    )
                                   </p>
                                   <p className="text-[#A7B5C9]">
-                                    {med.cheaper_generic_option.generic_name} • Confirm with pharmacist
+                                    {med.cheaper_generic_option.generic_name} •{" "}
+                                    {med.cheaper_generic_option.source_name} • Confirm with pharmacist
                                   </p>
                                 </div>
                               )}

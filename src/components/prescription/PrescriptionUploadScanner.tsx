@@ -699,10 +699,15 @@ export function PrescriptionUploadScanner({
                             {cheaper.brand_name} ({cheaper.generic_name})
                           </span>
                           <span className="font-bold text-emerald-300">
-                            {cheaper.currency} {cheaper.price.toFixed(2)} vs{" "}
-                            {cheaper.reference_currency}{" "}
-                            {cheaper.reference_brand_price.toFixed(2)} (
-                            {cheaper.pack_size})
+                            {cheaper.currency}{" "}
+                            {cheaper.price < 1
+                              ? cheaper.price.toFixed(4)
+                              : cheaper.price.toFixed(2)}{" "}
+                            vs {cheaper.reference_currency}{" "}
+                            {cheaper.reference_brand_price < 1
+                              ? cheaper.reference_brand_price.toFixed(4)
+                              : cheaper.reference_brand_price.toFixed(2)}{" "}
+                            ({cheaper.pack_size})
                           </span>
                         </div>
                         <p className="mt-1 text-[#A7B5C9]">
