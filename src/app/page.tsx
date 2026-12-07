@@ -1,5 +1,15 @@
 "use client";
 
+/**
+ * MAIN HOMEPAGE (/)
+ * Sections in this file:
+ * 1. Hero Section (#hero) — Main title & 3D medical core preview
+ * 2. Upload & Scan Section (#upload-scanner) -> uses PrescriptionUploadScanner.tsx
+ * 3. Features / Services Section (#features)
+ * 4. How It Works Section (#how-it-works)
+ * 5. Patient Benefits & Medical Safety Notice
+ */
+
 import React from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";

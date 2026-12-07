@@ -1,5 +1,10 @@
 "use client";
 
+/**
+ * PRESCRIPTION IMAGE UPLOAD PAGE (/dashboard/upload)
+ * Renders the PrescriptionUploadScanner UI (see src/components/prescription/PrescriptionUploadScanner.tsx).
+ */
+
 import React from "react";
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
 import { PrescriptionUploadScanner } from "@/components/prescription/PrescriptionUploadScanner";

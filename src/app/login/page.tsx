@@ -1,5 +1,10 @@
 "use client";
 
+/**
+ * LOGIN PAGE (/login)
+ * Handles user sign-in via Supabase Auth and verification email resend.
+ */
+
 import React, { Suspense, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";

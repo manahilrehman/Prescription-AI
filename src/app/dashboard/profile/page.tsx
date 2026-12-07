@@ -1,5 +1,10 @@
 "use client";
 
+/**
+ * USER PROFILE & SETTINGS PAGE (/dashboard/profile)
+ * Handles profile editing, avatar upload, password update, privacy preferences, and account deletion.
+ */
+
 import React, { Suspense, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import {

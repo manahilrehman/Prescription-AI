@@ -1,5 +1,10 @@
 "use client";
 
+/**
+ * MAIN USER DASHBOARD (/dashboard)
+ * Displays live prescription statistics, recent prescriptions, activity log, and quick actions.
+ */
+
 import React, { useCallback, useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";

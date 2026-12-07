@@ -1,5 +1,10 @@
 "use client";
 
+/**
+ * ABOUT PAGE (/about)
+ * Sections: Hero, Our Mission, The Problem We Address, Our Solution, Key Features, Medical Safety & CTA
+ */
+
 import React from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";

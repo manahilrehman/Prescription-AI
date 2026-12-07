@@ -1,3 +1,9 @@
+/**
+ * BACKEND API: AI PRESCRIPTION SCAN (POST /api/prescriptions/[id]/process)
+ * Downloads private image from Supabase Storage, sends it to Google Gemini Vision,
+ * matches medicines, attaches verified cheaper generic prices, and saves results to PostgreSQL.
+ */
+
 import { NextResponse } from "next/server";
 import { requireAuthenticatedUser } from "@/lib/supabase/server";
 import { extractPrescriptionWithGemini } from "@/lib/ai/gemini";

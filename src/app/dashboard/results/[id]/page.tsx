@@ -1,3 +1,8 @@
+/**
+ * DIGITAL PRESCRIPTION RESULTS PAGE (/dashboard/results/[id])
+ * Loads the extracted medicines, verification controls, and cheaper generic alerts via ResultsView.tsx.
+ */
+
 import React, { Suspense } from "react";
 import { ResultsView } from "@/components/dashboard/ResultsView";
 

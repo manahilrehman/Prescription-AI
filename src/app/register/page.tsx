@@ -1,5 +1,10 @@
 "use client";
 
+/**
+ * REGISTRATION PAGE (/register)
+ * Handles new account signup via Supabase Auth.
+ */
+
 import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";

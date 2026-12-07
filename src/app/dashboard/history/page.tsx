@@ -1,5 +1,10 @@
 "use client";
 
+/**
+ * PRESCRIPTION HISTORY PAGE (/dashboard/history)
+ * Search, filter, sort, view, and delete previously uploaded prescriptions.
+ */
+
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";

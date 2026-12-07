@@ -1,5 +1,10 @@
 "use client";
 
+/**
+ * GENERIC MEDICINE & PRICE COMPARISON PAGE (/dashboard/medicines)
+ * Displays medicines from your scanned prescriptions + live openFDA & CMS NADAC generic price comparison.
+ */
+
 import React, { Suspense, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";

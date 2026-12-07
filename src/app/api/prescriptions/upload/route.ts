@@ -1,3 +1,9 @@
+/**
+ * BACKEND API: UPLOAD PRESCRIPTION IMAGE (POST /api/prescriptions/upload)
+ * Validates JPG/PNG photo, uploads it to Supabase private storage bucket "prescription-images",
+ * and saves the prescription record in PostgreSQL.
+ */
+
 import { NextResponse } from "next/server";
 import { requireAuthenticatedUser } from "@/lib/supabase/server";
 
