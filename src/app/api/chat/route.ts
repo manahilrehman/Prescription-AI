@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { GoogleGenAI } from "@google/genai";
 import { z } from "zod";
-import { getGeminiServerConfig } from "@/lib/env";
+import { getGeminiServerConfig, getGroqServerConfig } from "@/lib/env";
 
 const ChatRequestSchema = z.object({
   messages: z
@@ -16,15 +16,34 @@ const ChatRequestSchema = z.object({
 });
 
 const RACE_MODELS = ["gemini-3.1-flash-lite", "gemini-3.5-flash-lite"] as const;
+const GROQ_CHAT_URL = "https://api.groq.com/openai/v1/chat/completions";
 
-// Free in-memory response cache (repeated single/latest questions answer in ~5ms)
-const REPLY_CACHE = new Map<string, { reply: string; model: string; expiresAt: number }>();
+// Free in-memory response cache (repeated single-turn questions answer in ~5ms)
+const REPLY_CACHE = new Map<
+  string,
+  { reply: string; model: string; expiresAt: number }
+>();
 const CACHE_TTL_MS = 30 * 60 * 1000;
 const CACHE_MAX_ENTRIES = 100;
 
-function getCacheKey(messages: Array<{ role: "user" | "assistant"; content: string }>): string | null {
+function getCacheKey(
+  messages: Array<{ role: "user" | "assistant"; content: string }>
+): string | null {
   if (messages.length !== 1) return null;
   return messages[0].content.toLowerCase().replace(/\s+/g, " ").trim();
+}
+
+function storeCache(key: string | null, reply: string, model: string) {
+  if (!key) return;
+  if (REPLY_CACHE.size >= CACHE_MAX_ENTRIES) {
+    const firstKey = REPLY_CACHE.keys().next().value;
+    if (firstKey) REPLY_CACHE.delete(firstKey);
+  }
+  REPLY_CACHE.set(key, {
+    reply,
+    model,
+    expiresAt: Date.now() + CACHE_TTL_MS,
+  });
 }
 
 const CHAT_SYSTEM_PROMPT = `You are "Prescription AI Bot", a fast, friendly healthcare assistant.
@@ -38,6 +57,47 @@ Style & Safety rule:
 - Explain medicine uses, general OTC/care options for common symptoms, and generic formulas clearly ("Instead of the expensive brand, the generic formula is X — ask your pharmacist for a lower-cost brand with the same formula").
 - Never invent exact prices or give a definitive diagnosis.
 - End with one short reminder line: confirm with a doctor or pharmacist before taking or switching medicine.`;
+
+async function callGroqChat(
+  messages: Array<{ role: "user" | "assistant"; content: string }>
+): Promise<{ reply: string; model: string } | null> {
+  const { configured, apiKey, model } = getGroqServerConfig();
+  if (!configured || !apiKey) return null;
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 5_500);
+  try {
+    const res = await fetch(GROQ_CHAT_URL, {
+      method: "POST",
+      signal: controller.signal,
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        model,
+        messages: [
+          { role: "system", content: CHAT_SYSTEM_PROMPT },
+          ...messages.slice(-6),
+        ],
+        temperature: 0.25,
+        max_tokens: 200,
+      }),
+    });
+
+    if (!res.ok) return null;
+    const json = (await res.json()) as {
+      choices?: Array<{ message?: { content?: string } }>;
+    };
+    const text = json.choices?.[0]?.message?.content?.trim();
+    if (!text) return null;
+    return { reply: text, model: `groq:${model}` };
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 export async function POST(request: Request) {
   let body: unknown;
@@ -55,17 +115,6 @@ export async function POST(request: Request) {
     );
   }
 
-  const { configured, apiKey } = getGeminiServerConfig();
-  if (!configured || !apiKey) {
-    return NextResponse.json(
-      {
-        error:
-          "AI assistant is not configured right now. Add GEMINI_API_KEY in .env.local.",
-      },
-      { status: 503 }
-    );
-  }
-
   const cacheKey = getCacheKey(parsed.data.messages);
   if (cacheKey) {
     const cached = REPLY_CACHE.get(cacheKey);
@@ -75,6 +124,31 @@ export async function POST(request: Request) {
         { status: 200, headers: { "Cache-Control": "no-store", "X-Cache": "HIT" } }
       );
     }
+  }
+
+  // 1. Try ultra-fast Groq API first (~200-400ms!) when GROQ_API_KEY is configured
+  const groqResult = await callGroqChat(parsed.data.messages);
+  if (groqResult) {
+    storeCache(cacheKey, groqResult.reply, groqResult.model);
+    return NextResponse.json(groqResult, {
+      status: 200,
+      headers: {
+        "Cache-Control": "no-store",
+        "X-Model-Used": groqResult.model,
+      },
+    });
+  }
+
+  // 2. Fallback to fast parallel Gemini race
+  const { configured, apiKey } = getGeminiServerConfig();
+  if (!configured || !apiKey) {
+    return NextResponse.json(
+      {
+        error:
+          "AI assistant is not configured right now. Add GROQ_API_KEY or GEMINI_API_KEY in .env.local.",
+      },
+      { status: 503 }
+    );
   }
 
   const contents = parsed.data.messages.slice(-4).map((m) => ({
@@ -122,17 +196,7 @@ export async function POST(request: Request) {
       })
     );
 
-    if (cacheKey) {
-      if (REPLY_CACHE.size >= CACHE_MAX_ENTRIES) {
-        const firstKey = REPLY_CACHE.keys().next().value;
-        if (firstKey) REPLY_CACHE.delete(firstKey);
-      }
-      REPLY_CACHE.set(cacheKey, {
-        reply: winner.reply,
-        model: winner.model,
-        expiresAt: Date.now() + CACHE_TTL_MS,
-      });
-    }
+    storeCache(cacheKey, winner.reply, winner.model);
 
     return NextResponse.json(winner, {
       status: 200,

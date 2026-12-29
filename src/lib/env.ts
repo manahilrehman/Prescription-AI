@@ -40,6 +40,23 @@ export function getGeminiServerConfig(): {
   };
 }
 
+export function getGroqServerConfig(): {
+  configured: boolean;
+  apiKey: string | null;
+  model: string;
+} {
+  if (typeof window !== "undefined") {
+    throw new Error("GROQ_API_KEY must never be accessed in browser code.");
+  }
+  const apiKey = process.env.GROQ_API_KEY?.trim() || null;
+  const model = process.env.GROQ_MODEL?.trim() || "llama-3.1-8b-instant";
+  return {
+    configured: Boolean(apiKey),
+    apiKey,
+    model,
+  };
+}
+
 export function getAppUrl(): string {
   return process.env.NEXT_PUBLIC_APP_URL?.trim() || "http://localhost:3000";
 }

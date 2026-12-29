@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { GoogleGenAI, Type, type Schema } from "@google/genai";
 import { z } from "zod";
-import { getGeminiServerConfig } from "@/lib/env";
+import { getGeminiServerConfig, getGroqServerConfig } from "@/lib/env";
 import {
   normalizeIngredientForUsCatalog,
   searchLiveOfficialCatalog,
@@ -147,12 +147,54 @@ function formatPriceSimple(price: number, currency: string): string {
   return `${currency} ${formatted}`;
 }
 
+async function resolveSimpleInfoWithGroq(
+  prompt: string
+): Promise<GeminiMedicineSimpleInfo | null> {
+  const { configured, apiKey, model } = getGroqServerConfig();
+  if (!configured || !apiKey) return null;
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 5_500);
+  try {
+    const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+      method: "POST",
+      signal: controller.signal,
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        model,
+        response_format: { type: "json_object" },
+        temperature: 0.1,
+        max_tokens: 260,
+        messages: [
+          {
+            role: "system",
+            content:
+              'Return strictly valid JSON with keys: "known" (boolean), "medicineName" (string), "genericFormula" (string), "usedFor" (string), "simpleAdvice" (string), "commonBrandsSameFormula" (string[]), "cheaperOptionNote" (string).',
+          },
+          { role: "user", content: prompt },
+        ],
+      }),
+    });
+    if (!res.ok) return null;
+    const json = (await res.json()) as {
+      choices?: Array<{ message?: { content?: string } }>;
+    };
+    const raw = json.choices?.[0]?.message?.content?.trim();
+    if (!raw) return null;
+    return JSON.parse(raw) as GeminiMedicineSimpleInfo;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 async function resolveSimpleInfoWithGemini(
   query: string
 ): Promise<GeminiMedicineSimpleInfo | null> {
-  const { configured, apiKey } = getGeminiServerConfig();
-  if (!configured || !apiKey) return null;
-
   const prompt = `A regular user searched: "${query}".
 If this is NOT a real/recognizable medicine name, set "known": false and leave other strings empty (never guess or make up a medicine).
 If it IS a real medicine name, set "known": true and explain it in plain, easy ENGLISH:
@@ -162,6 +204,13 @@ If it IS a real medicine name, set "known": true and explain it in plain, easy E
 4. "simpleAdvice": 1 short safety tip (confirm with doctor or pharmacist before switching).
 5. "commonBrandsSameFormula": up to 4 real alternative/generic names with the exact same active ingredient (no invented prices).
 6. "cheaperOptionNote": 1 short simple sentence advising to ask a pharmacist for a lower-cost brand with the same formula.`;
+
+  // Try ultra-fast Groq first when configured
+  const groqInfo = await resolveSimpleInfoWithGroq(prompt);
+  if (groqInfo) return groqInfo;
+
+  const { configured, apiKey } = getGeminiServerConfig();
+  if (!configured || !apiKey) return null;
 
   const controllers = RACE_MODELS.map(() => new AbortController());
   const timer = setTimeout(() => {
