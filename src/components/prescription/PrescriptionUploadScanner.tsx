@@ -446,8 +446,8 @@ export function PrescriptionUploadScanner({
                 onDragLeave={() => setDragActive(false)}
                 onDrop={handleDrop}
                 className={`flex ${
-                  compact ? "min-h-[230px]" : "min-h-[260px]"
-                } flex-col items-center justify-center rounded-2xl border-2 border-dashed p-6 text-center transition-all ${
+                  compact ? "min-h-[165px] p-4" : "min-h-[260px] p-6"
+                } flex-col items-center justify-center rounded-2xl border-2 border-dashed text-center transition-all ${
                   dragActive
                     ? "border-[#20BFD5] bg-[#20BFD5]/12 shadow-[0_0_36px_-8px_rgba(32,191,213,0.45)]"
                     : "border-[#20BFD5]/45 bg-[#0D1628]/85 shadow-[0_0_28px_-12px_rgba(32,191,213,0.28)] hover:border-[#20BFD5]"
@@ -493,11 +493,12 @@ export function PrescriptionUploadScanner({
                 </div>
               )}
 
-              <div className="mt-4 flex items-start gap-2.5 rounded-2xl border border-[#24364D] bg-[#0D1628] p-3 text-xs text-[#A7B5C9]">
+              <div className="mt-3 flex items-start gap-2.5 rounded-2xl border border-[#20BFD5]/25 bg-[#0D1628] p-2.5 text-[11px] text-[#A7B5C9]">
                 <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#20BFD5]" />
                 <p>
-                  Images are stored privately per user and scanned via Google
-                  Gemini. Unreadable fields are never guessed.
+                  <strong className="text-[#F1F5FA]">85% Safety Guard:</strong>{" "}
+                  If handwriting clarity is below 85%, it will not guess or
+                  prescribe — it flags the line for doctor verification.
                 </p>
               </div>
             </div>
@@ -527,7 +528,9 @@ export function PrescriptionUploadScanner({
                     <img
                       src={previewUrl}
                       alt="Uploaded prescription preview"
-                      className="max-h-56 w-full rounded-xl bg-[#080E1B] object-contain"
+                      className={`${
+                        compact ? "max-h-40" : "max-h-56"
+                      } w-full rounded-xl bg-[#080E1B] object-contain`}
                     />
                     <div className="mt-2 flex items-center justify-between px-2 py-1 text-xs text-[#A7B5C9]">
                       <span className="truncate font-medium text-[#F1F5FA]">
@@ -539,7 +542,11 @@ export function PrescriptionUploadScanner({
                     </div>
                   </div>
                 ) : (
-                  <div className="mt-3 flex h-56 flex-col items-center justify-center rounded-2xl border border-[#24364D] bg-[#0D1628]/70 p-6 text-center">
+                  <div
+                    className={`mt-3 flex ${
+                      compact ? "h-40 p-4" : "h-56 p-6"
+                    } flex-col items-center justify-center rounded-2xl border border-[#24364D] bg-[#0D1628]/70 text-center`}
+                  >
                     <FileImage className="h-10 w-10 text-[#24364D]" />
                     <p className="mt-2 text-sm font-medium text-[#A7B5C9]">
                       No prescription selected yet
@@ -637,6 +644,22 @@ export function PrescriptionUploadScanner({
                     key={med.id}
                     className="rounded-2xl border border-[#24364D] bg-[#0D1628] p-5"
                   >
+                    {/* Honest 85% Clarity Guard Warning for unclear / unreadable lines */}
+                    {(med.extraction_status === "unclear" ||
+                      med.extraction_status === "unreadable" ||
+                      med.extraction_status === "missing" ||
+                      !name) && (
+                      <div className="mb-3 flex items-start gap-2 rounded-xl border border-red-500/40 bg-red-950/35 px-3 py-2 text-xs text-red-200">
+                        <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-400" />
+                        <span>
+                          <strong>Clarity below 85% safe threshold:</strong>{" "}
+                          This entry is unclear and will not be prescribed or
+                          guessed. Verify directly with your doctor or
+                          pharmacist.
+                        </span>
+                      </div>
+                    )}
+
                     <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
                       <div>
                         <p className="text-[11px] font-bold uppercase tracking-wider text-[#20BFD5]">
@@ -646,9 +669,9 @@ export function PrescriptionUploadScanner({
                           {name || UNCLEAR_TEXT_FALLBACK}
                         </p>
                         {med.generic_name && (
-                          <p className="mt-0.5 text-xs text-[#A7B5C9]">
-                            Formula: {med.generic_name}
-                          </p>
+                          <span className="mt-1.5 inline-flex items-center gap-1 rounded-full border border-[#20BFD5]/35 bg-[#20BFD5]/10 px-2.5 py-0.5 text-[11px] font-semibold text-[#20BFD5]">
+                            Generic Formula: {med.generic_name}
+                          </span>
                         )}
                       </div>
 
@@ -689,36 +712,64 @@ export function PrescriptionUploadScanner({
                       </div>
                     </div>
 
-                    {/* Show verified cheaper generic option ONLY when one exists */}
-                    {cheaper && (
-                      <div className="mt-4 rounded-xl border border-emerald-500/35 bg-emerald-950/25 p-3.5 text-xs">
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <span className="inline-flex items-center gap-1.5 font-bold text-emerald-300">
-                            <Tag className="h-3.5 w-3.5" />
-                            Cheaper Verified Generic Option Available:{" "}
-                            {cheaper.brand_name} ({cheaper.generic_name})
-                          </span>
-                          <span className="font-bold text-emerald-300">
-                            {cheaper.currency}{" "}
-                            {cheaper.price < 1
-                              ? cheaper.price.toFixed(4)
-                              : cheaper.price.toFixed(2)}{" "}
-                            vs {cheaper.reference_currency}{" "}
-                            {cheaper.reference_brand_price < 1
-                              ? cheaper.reference_brand_price.toFixed(4)
-                              : cheaper.reference_brand_price.toFixed(2)}{" "}
-                            ({cheaper.pack_size})
-                          </span>
+                    {/* Show verified cheaper generic option in plain, simple language */}
+                    {cheaper && (() => {
+                      const cleanGeneric = cheaper.brand_name
+                        .replace(/\s*\(Reference Brand:[^)]*\)\s*/i, "")
+                        .replace(/\s*\(Generic\)\s*/i, "")
+                        .trim();
+                      const brandP =
+                        cheaper.reference_brand_price < 1
+                          ? cheaper.reference_brand_price.toFixed(3)
+                          : cheaper.reference_brand_price.toFixed(2);
+                      const genP =
+                        cheaper.price < 1
+                          ? cheaper.price.toFixed(3)
+                          : cheaper.price.toFixed(2);
+                      const pct =
+                        cheaper.reference_brand_price > 0
+                          ? Math.round(
+                              ((cheaper.reference_brand_price - cheaper.price) /
+                                cheaper.reference_brand_price) *
+                                100
+                            )
+                          : null;
+
+                      return (
+                        <div className="mt-4 rounded-xl border border-emerald-500/35 bg-emerald-950/25 p-3.5 text-xs">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="inline-flex items-center gap-1.5 font-bold text-emerald-300">
+                              <Tag className="h-3.5 w-3.5" />
+                              Cheaper option with the same formula
+                            </span>
+                            <span className="rounded-full bg-emerald-500/20 px-2.5 py-0.5 font-bold text-emerald-200">
+                              {cheaper.currency} {genP} vs {cheaper.reference_currency} {brandP}
+                              {pct && pct > 0 ? ` (${pct}% cheaper)` : ""}
+                            </span>
+                          </div>
+                          <p className="mt-1.5 text-sm text-[#F1F5FA]">
+                            Formula:{" "}
+                            <strong className="text-[#20BFD5]">
+                              {cheaper.generic_name}
+                            </strong>{" "}
+                            → Ask your pharmacist for{" "}
+                            <strong className="text-emerald-300">
+                              {cleanGeneric}
+                            </strong>
+                          </p>
+                          <details className="mt-1.5 text-[11px] text-[#A7B5C9]">
+                            <summary className="cursor-pointer font-medium hover:text-[#F1F5FA]">
+                              Technical details
+                            </summary>
+                            <p className="mt-1">
+                              {cheaper.strength} • {cheaper.dosage_form} •{" "}
+                              {cheaper.pack_size} • Source: {cheaper.source_name}{" "}
+                              ({cheaper.effective_date})
+                            </p>
+                          </details>
                         </div>
-                        <p className="mt-1 text-[#A7B5C9]">
-                          {cheaper.strength} • {cheaper.dosage_form} •{" "}
-                          {cheaper.manufacturer} • Source: {cheaper.source_name}{" "}
-                          ({cheaper.effective_date}). Informational only —
-                          confirm with your doctor or pharmacist before
-                          substituting.
-                        </p>
-                      </div>
-                    )}
+                      );
+                    })()}
                   </div>
                 );
               })}

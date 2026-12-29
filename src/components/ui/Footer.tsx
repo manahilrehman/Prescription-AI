@@ -36,24 +36,29 @@ export function Footer() {
                 </Link>
               </li>
               <li>
+                <Link href="/features" className="transition hover:text-[#20BFD5]">
+                  Features
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/how-it-works"
+                  className="transition hover:text-[#20BFD5]"
+                >
+                  How It Works
+                </Link>
+              </li>
+              <li>
                 <Link href="/about" className="transition hover:text-[#20BFD5]">
                   About Us
                 </Link>
               </li>
               <li>
                 <Link
-                  href="/dashboard"
+                  href="/generic-finder"
                   className="transition hover:text-[#20BFD5]"
                 >
-                  User Dashboard
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/dashboard/upload"
-                  className="transition hover:text-[#20BFD5]"
-                >
-                  Upload Prescription
+                  Generic Finder
                 </Link>
               </li>
             </ul>
@@ -66,7 +71,7 @@ export function Footer() {
             <ul className="mt-4 space-y-2.5 text-sm">
               <li>
                 <Link
-                  href="/#features"
+                  href="/about"
                   className="transition hover:text-[#20BFD5]"
                 >
                   AI Prescription Reading

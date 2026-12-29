@@ -40,7 +40,14 @@ interface ExtractedMedicineEntry {
 }
 
 function formatUnitPrice(price: number): string {
-  return price < 1 ? price.toFixed(4) : price.toFixed(2);
+  return price < 1 ? price.toFixed(3) : price.toFixed(2);
+}
+
+function cleanBrandLabel(name: string): string {
+  return name
+    .replace(/\s*\(Reference Brand:[^)]*\)\s*/i, "")
+    .replace(/\s*\(Generic\)\s*/i, "")
+    .trim();
 }
 
 function getLatestPrice(item: MedicineCatalogItem) {
@@ -57,22 +64,22 @@ function matchBadge(matchType: MedicineAlternativeMatch["match_type"]) {
   switch (matchType) {
     case "exact_composition_match":
       return {
-        label: "Exact composition match",
+        label: "Same formula",
         cls: "border-emerald-500/35 bg-emerald-500/15 text-emerald-300",
       };
     case "partial_match":
       return {
-        label: "Partial match",
+        label: "Similar ingredient",
         cls: "border-amber-500/35 bg-amber-500/15 text-amber-300",
       };
     case "not_equivalent":
       return {
-        label: "Not equivalent",
+        label: "Different",
         cls: "border-red-500/35 bg-red-500/15 text-red-300",
       };
     default:
       return {
-        label: "Insufficient data",
+        label: "Verify",
         cls: "border-[#24364D] bg-[#0D1628] text-[#A7B5C9]",
       };
   }
@@ -195,8 +202,8 @@ function MedicinesCatalogContent() {
 
   return (
     <DashboardShell
-      title="Medicine Information & Matching"
-      subtitle="Search verified medicine records, active ingredients, and comparable verified prices"
+      title="Cheaper Generic Finder"
+      subtitle="See the formula inside a medicine and find lower-cost options"
       actions={
         profile?.role === "admin" ? (
           <Link
@@ -209,46 +216,36 @@ function MedicinesCatalogContent() {
         ) : null
       }
     >
-      <div className="mx-auto max-w-6xl space-y-6">
-        <div className="rounded-2xl border border-amber-500/30 bg-amber-950/25 p-4 shadow-sm backdrop-blur-md">
-          <div className="flex items-start gap-3">
-            <div className="mt-0.5 rounded-xl bg-amber-500/15 p-2 text-amber-400">
-              <AlertTriangle className="h-5 w-5" />
-            </div>
-            <div>
-              <p className="text-xs font-bold uppercase tracking-wider text-amber-300">
-                Informational Only — Qualified Healthcare Professional
-                Confirmation Required
-              </p>
-              <p className="mt-1 text-sm leading-relaxed text-[#F1F5FA]/90">
-                {GENERIC_SUBSTITUTION_NOTICE}
-              </p>
-            </div>
-          </div>
+      <div className="mx-auto max-w-6xl space-y-5">
+        <div className="flex items-center gap-2.5 rounded-2xl border border-amber-500/25 bg-amber-950/20 px-4 py-3 text-xs text-[#F1F5FA]/90">
+          <AlertTriangle className="h-4 w-4 shrink-0 text-amber-400" />
+          <span>
+            Confirm with your doctor or pharmacist before switching any medicine.
+          </span>
         </div>
 
         {/* Search Controls */}
-        <div className="glass-card rounded-3xl p-6">
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-12">
+        <div className="glass-card rounded-3xl p-5">
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-12">
             <div className="relative md:col-span-6">
               <Search className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-[#A7B5C9]" />
               <input
                 type="text"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search brand, generic, active ingredient, or registration #..."
+                placeholder="Type medicine name (e.g. Lyrica, Panadol, Amoxicillin)..."
                 className="w-full rounded-xl border border-[#24364D] bg-[#0D1628] py-2.5 pl-10 pr-4 text-sm text-[#F1F5FA] placeholder-[#A7B5C9]/60 outline-none focus:border-[#20BFD5]"
               />
             </div>
 
             <div className="md:col-span-3">
               <select
-                aria-label="Filter by dosage form"
+                aria-label="Filter by form"
                 value={dosageForm}
                 onChange={(e) => setDosageForm(e.target.value)}
                 className="w-full rounded-xl border border-[#24364D] bg-[#0D1628] px-3 py-2.5 text-sm text-[#F1F5FA] outline-none focus:border-[#20BFD5]"
               >
-                <option value="All">All Dosage Forms</option>
+                <option value="All">All Forms</option>
                 <option value="Tablet">Tablet</option>
                 <option value="Capsule">Capsule</option>
                 <option value="Syrup">Syrup</option>
@@ -264,7 +261,7 @@ function MedicinesCatalogContent() {
                 onChange={(e) => setVerifiedOnly(e.target.checked)}
                 className="h-4 w-4 accent-[#20BFD5]"
               />
-              Verified Catalog Entries Only
+              Verified only
             </label>
           </div>
         </div>
@@ -432,28 +429,25 @@ function MedicinesCatalogContent() {
                       <div>
                         <div className="flex flex-wrap items-start justify-between gap-2">
                           <div>
-                            <h3 className="text-xl font-extrabold text-[#F1F5FA]">
-                              {item.brand_name}
+                            <h3 className="text-lg font-extrabold text-[#F1F5FA]">
+                              {cleanBrandLabel(item.brand_name)}
                             </h3>
-                            <p className="text-sm font-semibold text-[#20BFD5]">
-                              Generic: {item.generic_name}
+                            <p className="text-xs font-semibold text-[#20BFD5]">
+                              Formula: {item.generic_name}
                             </p>
                           </div>
                           <span className="rounded-full border border-[#24364D] bg-[#0D1628] px-2.5 py-1 text-[11px] font-semibold text-[#A7B5C9]">
-                            {item.strength} • {item.dosage_form}
+                            {item.dosage_form}
                           </span>
                         </div>
 
-                        <div className="mt-4 rounded-2xl border border-[#24364D] bg-[#0D1628]/70 p-3.5 text-xs">
+                        <div className="mt-3 rounded-2xl border border-[#24364D] bg-[#0D1628]/70 p-3 text-xs">
                           {latestPrice ? (
-                            <div className="flex items-center justify-between gap-2">
-                              <span className="inline-flex items-center gap-1.5 font-bold text-emerald-300">
-                                <Tag className="h-3.5 w-3.5" />
-                                Price: {latestPrice.currency}{" "}
-                                {formatUnitPrice(Number(latestPrice.price))} (
-                                {latestPrice.pack_size})
-                              </span>
-                            </div>
+                            <span className="inline-flex items-center gap-1.5 font-bold text-emerald-300">
+                              <Tag className="h-3.5 w-3.5" />
+                              {latestPrice.currency}{" "}
+                              {formatUnitPrice(Number(latestPrice.price))}
+                            </span>
                           ) : (
                             <p className="text-[#A7B5C9]">
                               {PRICE_UNAVAILABLE_MESSAGE}
@@ -468,7 +462,7 @@ function MedicinesCatalogContent() {
                           onClick={() => void openAlternatives(item.id)}
                           className="rounded-xl bg-gradient-to-r from-[#20BFD5] to-[#398BFF] px-4 py-2 text-xs font-bold text-[#080E1B] hover:brightness-110"
                         >
-                          Check Cheaper Generic &amp; Price
+                          See Cheaper Option
                         </button>
                       </div>
                     </div>
@@ -522,37 +516,51 @@ function MedicinesCatalogContent() {
 
         return (
           <div className="max-h-[65vh] space-y-3 overflow-y-auto pr-1">
-            {selectedPrice && (
-              <div className="rounded-2xl border border-[#24364D] bg-[#0D1628] p-3.5 text-xs">
-                <p className="text-[#A7B5C9]">
-                  Selected Medicine Price:{" "}
-                  <strong className="text-[#F1F5FA]">
-                    {selectedPrice.currency}{" "}
-                    {formatUnitPrice(Number(selectedPrice.price))} (
-                    {selectedPrice.pack_size})
-                  </strong>
-                </p>
-                {bestCheaper && bestCheaper.latest_verified_price ? (
-                  <div className="mt-2 rounded-xl border border-emerald-500/35 bg-emerald-950/30 p-3 text-emerald-300">
-                    <p className="font-bold">
-                      Cheaper Generic Option: {bestCheaper.candidate.brand_name}{" "}
-                      ({bestCheaper.candidate.generic_name})
-                    </p>
-                    <p className="mt-0.5 font-semibold">
-                      {bestCheaper.latest_verified_price.currency}{" "}
-                      {formatUnitPrice(
-                        Number(bestCheaper.latest_verified_price.price)
-                      )}{" "}
-                      vs {selectedPrice.currency}{" "}
-                      {formatUnitPrice(Number(selectedPrice.price))} (
-                      {bestCheaper.latest_verified_price.pack_size})
-                    </p>
-                  </div>
-                ) : (
-                  <p className="mt-1 font-semibold text-emerald-300">
-                    Already at the lowest verified price in this strength and form.
+            {selectedPrice && selectedMedicine && (
+              <div className="grid grid-cols-1 gap-2.5 rounded-2xl border border-[#24364D] bg-[#0D1628] p-4 text-xs sm:grid-cols-3">
+                <div>
+                  <p className="text-[10px] font-bold uppercase text-[#A7B5C9]">
+                    1. Your Medicine
                   </p>
-                )}
+                  <p className="mt-1 text-sm font-bold text-[#F1F5FA]">
+                    {cleanBrandLabel(selectedMedicine.brand_name)}
+                  </p>
+                  <p className="text-[#A7B5C9]">
+                    {selectedPrice.currency}{" "}
+                    {formatUnitPrice(Number(selectedPrice.price))}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-[10px] font-bold uppercase text-[#20BFD5]">
+                    2. Generic Formula
+                  </p>
+                  <p className="mt-1 text-sm font-bold text-[#20BFD5]">
+                    {selectedMedicine.generic_name}
+                  </p>
+                  <p className="text-[#A7B5C9]">Main ingredient</p>
+                </div>
+                <div>
+                  <p className="text-[10px] font-bold uppercase text-emerald-300">
+                    3. Cheaper Option
+                  </p>
+                  {bestCheaper && bestCheaper.latest_verified_price ? (
+                    <>
+                      <p className="mt-1 text-sm font-bold text-emerald-300">
+                        {cleanBrandLabel(bestCheaper.candidate.brand_name)}
+                      </p>
+                      <p className="font-semibold text-emerald-200">
+                        {bestCheaper.latest_verified_price.currency}{" "}
+                        {formatUnitPrice(
+                          Number(bestCheaper.latest_verified_price.price)
+                        )}
+                      </p>
+                    </>
+                  ) : (
+                    <p className="mt-1 text-xs font-semibold text-emerald-300">
+                      Already lowest price
+                    </p>
+                  )}
+                </div>
               </div>
             )}
 
@@ -574,11 +582,10 @@ function MedicinesCatalogContent() {
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div>
                       <p className="text-sm font-bold text-[#F1F5FA]">
-                        {alt.candidate.brand_name}
+                        {cleanBrandLabel(alt.candidate.brand_name)}
                       </p>
                       <p className="text-[#20BFD5]">
-                        Generic: {alt.candidate.generic_name} •{" "}
-                        {alt.candidate.strength} • {alt.candidate.dosage_form}
+                        Formula: {alt.candidate.generic_name}
                       </p>
                     </div>
                     <span
@@ -599,18 +606,20 @@ function MedicinesCatalogContent() {
                     </span>
                   </div>
 
-                  <div className="mt-2.5 rounded-xl border border-[#24364D] bg-[#121F33] p-2.5">
+                  <div className="mt-2 flex items-center justify-between rounded-xl border border-[#24364D] bg-[#121F33] px-3 py-2">
                     {altPrice ? (
                       <span className="font-bold text-emerald-300">
-                        Price: {altPrice.currency}{" "}
-                        {formatUnitPrice(Number(altPrice.price))} (
-                        {altPrice.pack_size})
+                        {altPrice.currency}{" "}
+                        {formatUnitPrice(Number(altPrice.price))}
                       </span>
                     ) : (
                       <span className="text-[#A7B5C9]">
                         {PRICE_UNAVAILABLE_MESSAGE}
                       </span>
                     )}
+                    <span className="text-[11px] text-[#A7B5C9]">
+                      {alt.candidate.dosage_form}
+                    </span>
                   </div>
                 </div>
               );

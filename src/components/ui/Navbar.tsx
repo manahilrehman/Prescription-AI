@@ -15,9 +15,9 @@ import { getUserInitials, useApp } from "@/context/AppContext";
 
 const navLinks = [
   { label: "Home", href: "/" },
-  { label: "Upload & Scan", href: "/#upload-scanner" },
-  { label: "Features", href: "/#features" },
-  { label: "How It Works", href: "/#how-it-works" },
+  { label: "Generic Finder", href: "/generic-finder" },
+  { label: "Features", href: "/features" },
+  { label: "How It Works", href: "/how-it-works" },
   { label: "About", href: "/about" },
 ];
 

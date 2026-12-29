@@ -687,24 +687,26 @@ export function ResultsView({ prescriptionId }: { prescriptionId?: string }) {
                                 </Link>
                               )}
                               {med.cheaper_generic_option && (
-                                <div className="mt-2 rounded-lg border border-emerald-500/35 bg-emerald-950/30 px-2.5 py-1.5 text-[11px]">
+                                <div className="mt-2 rounded-lg border border-emerald-500/35 bg-emerald-950/30 px-2.5 py-2 text-[11px]">
                                   <p className="inline-flex items-center gap-1 font-bold text-emerald-300">
                                     <Tag className="h-3 w-3" />
-                                    Cheaper Generic: {med.cheaper_generic_option.brand_name} (
+                                    Cheaper option:{" "}
+                                    {med.cheaper_generic_option.brand_name
+                                      .replace(/\s*\(Reference Brand:[^)]*\)\s*/i, "")
+                                      .replace(/\s*\(Generic\)\s*/i, "")
+                                      .trim()}
+                                  </p>
+                                  <p className="mt-0.5 text-[#F1F5FA]/90">
+                                    Same formula ({med.cheaper_generic_option.generic_name}) —{" "}
                                     {med.cheaper_generic_option.currency}{" "}
                                     {med.cheaper_generic_option.price < 1
-                                      ? med.cheaper_generic_option.price.toFixed(4)
+                                      ? med.cheaper_generic_option.price.toFixed(3)
                                       : med.cheaper_generic_option.price.toFixed(2)}{" "}
-                                    vs{" "}
+                                    instead of{" "}
                                     {med.cheaper_generic_option.reference_currency}{" "}
                                     {med.cheaper_generic_option.reference_brand_price < 1
-                                      ? med.cheaper_generic_option.reference_brand_price.toFixed(4)
+                                      ? med.cheaper_generic_option.reference_brand_price.toFixed(3)
                                       : med.cheaper_generic_option.reference_brand_price.toFixed(2)}
-                                    )
-                                  </p>
-                                  <p className="text-[#A7B5C9]">
-                                    {med.cheaper_generic_option.generic_name} •{" "}
-                                    {med.cheaper_generic_option.source_name} • Confirm with pharmacist
                                   </p>
                                 </div>
                               )}
