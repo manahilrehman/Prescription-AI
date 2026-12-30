@@ -1001,18 +1001,21 @@ export function HomeWorkspace() {
 
           <footer className="mx-auto mt-10 flex w-full max-w-6xl flex-wrap items-center justify-between gap-3 border-t border-[#24364D]/70 px-4 pt-5 text-xs text-[#A7B5C9] sm:px-6">
             <p>© 2026 Prescription AI</p>
-            <div className="flex items-center gap-4">
+            <div className="flex flex-wrap items-center gap-4">
               <Link href="/generic-finder" className="hover:text-[#20BFD5]">
                 Generic Finder
               </Link>
-              <Link href="/features" className="hover:text-[#20BFD5]">
-                Features
+              <Link href="/privacy" className="hover:text-[#20BFD5]">
+                Privacy Policy
               </Link>
-              <Link href="/how-it-works" className="hover:text-[#20BFD5]">
-                How It Works
+              <Link href="/terms" className="hover:text-[#20BFD5]">
+                Terms
               </Link>
-              <Link href="/about" className="hover:text-[#20BFD5]">
-                About
+              <Link href="/disclaimer" className="hover:text-[#20BFD5]">
+                Disclaimer
+              </Link>
+              <Link href="/contact" className="hover:text-[#20BFD5]">
+                Contact
               </Link>
             </div>
           </footer>

@@ -133,16 +133,19 @@ export function Footer() {
         </div>
 
         <div className="mt-10 flex flex-col items-center justify-between gap-4 border-t border-[#24364D] pt-6 text-xs text-[#A7B5C9] sm:flex-row">
-          <p>
-            © 2026 Prescription AI — Doctor&apos;s Prescription Digitizer &amp;
-            Assistant.
-          </p>
-          <div className="flex items-center gap-5">
-            <Link href="/about#safety" className="hover:text-[#20BFD5]">
-              Medical Safety
+          <p>© 2026 Prescription AI. Informational healthcare assistant.</p>
+          <div className="flex flex-wrap items-center justify-center gap-5">
+            <Link href="/privacy" className="hover:text-[#20BFD5]">
+              Privacy Policy
             </Link>
-            <Link href="/dashboard/profile?tab=settings" className="hover:text-[#20BFD5]">
-              Privacy Controls
+            <Link href="/terms" className="hover:text-[#20BFD5]">
+              Terms
+            </Link>
+            <Link href="/disclaimer" className="hover:text-[#20BFD5]">
+              Medical Disclaimer
+            </Link>
+            <Link href="/contact" className="hover:text-[#20BFD5]">
+              Contact Us
             </Link>
           </div>
         </div>
