@@ -6,6 +6,8 @@ import {
 import { CsvImportPayloadSchema } from "@/lib/schemas/prescription";
 import { validateAndParseMedicineCsv } from "@/lib/medicines/csvImporter";
 
+const BATCH_SIZE = 100;
+
 export async function POST(request: Request) {
   const auth = await requireAuthenticatedUser();
   if (!auth.ok) {
@@ -81,66 +83,85 @@ export async function POST(request: Request) {
   let updatedCount = 0;
   const dbRejected = [...csvResult.rejectedRows];
 
-  for (const row of csvResult.validRows) {
-    const existingId = existingByReg.get(row.catalog.registration_number);
+  // Fast batched upserts (handles 1,000+ rows in a few seconds instead of timing out)
+  for (let start = 0; start < csvResult.validRows.length; start += BATCH_SIZE) {
+    const chunk = csvResult.validRows.slice(start, start + BATCH_SIZE);
+    const catalogPayloads = chunk.map((row) => ({
+      ...row.catalog,
+      source_updated_at: nowIso,
+    }));
 
-    const { data: upserted, error: upsertErr } = await adminClient
+    const { data: upsertedRows, error: upsertErr } = await adminClient
       .from("medicine_catalog")
-      .upsert(
-        {
-          ...row.catalog,
-          source_updated_at: nowIso,
-        },
-        { onConflict: "registration_number" }
-      )
-      .select("id")
-      .single();
+      .upsert(catalogPayloads, { onConflict: "registration_number" })
+      .select("id, registration_number");
 
-    if (upsertErr || !upserted) {
-      dbRejected.push({
-        rowNumber: row.rowNumber,
-        reason: `Database insert/update rejected: ${
-          upsertErr?.message ?? "Unknown error"
-        }`,
-        raw: {
-          brand_name: row.catalog.brand_name,
-          registration_number: row.catalog.registration_number,
-        },
-      });
-      continue;
-    }
-
-    if (existingId) {
-      updatedCount++;
-    } else {
-      insertedCount++;
-    }
-
-    if (row.price) {
-      const { error: priceErr } = await adminClient
-        .from("medicine_prices")
-        .upsert(
-          {
-            medicine_id: upserted.id,
-            price: row.price.price,
-            currency: row.price.currency,
-            pack_size: row.price.pack_size,
-            source_name: row.price.source_name,
-            source_url: row.price.source_url,
-            effective_date: row.price.effective_date,
-            last_verified_at: nowIso,
-          },
-          { onConflict: "medicine_id,pack_size,source_name,effective_date" }
-        );
-
-      if (priceErr) {
+    if (upsertErr || !upsertedRows) {
+      for (const row of chunk) {
         dbRejected.push({
           rowNumber: row.rowNumber,
-          reason: `Medicine saved, but price entry failed: ${priceErr.message}`,
+          reason: `Database batch upsert rejected: ${
+            upsertErr?.message ?? "Unknown error"
+          }`,
           raw: {
             brand_name: row.catalog.brand_name,
             registration_number: row.catalog.registration_number,
           },
+        });
+      }
+      continue;
+    }
+
+    const idByReg = new Map<string, string>();
+    for (const u of upsertedRows) {
+      idByReg.set(String(u.registration_number).toUpperCase(), u.id);
+    }
+
+    const pricePayloads: Array<{
+      medicine_id: string;
+      price: number;
+      currency: string;
+      pack_size: string;
+      source_name: string;
+      source_url: string | null;
+      effective_date: string;
+      last_verified_at: string;
+    }> = [];
+
+    for (const row of chunk) {
+      const reg = row.catalog.registration_number.toUpperCase();
+      if (existingByReg.has(reg)) {
+        updatedCount++;
+      } else {
+        insertedCount++;
+      }
+      const medId = idByReg.get(reg);
+      if (medId && row.price) {
+        pricePayloads.push({
+          medicine_id: medId,
+          price: row.price.price,
+          currency: row.price.currency,
+          pack_size: row.price.pack_size,
+          source_name: row.price.source_name,
+          source_url: row.price.source_url,
+          effective_date: row.price.effective_date,
+          last_verified_at: nowIso,
+        });
+      }
+    }
+
+    if (pricePayloads.length > 0) {
+      const { error: priceErr } = await adminClient
+        .from("medicine_prices")
+        .upsert(pricePayloads, {
+          onConflict: "medicine_id,pack_size,source_name,effective_date",
+        });
+
+      if (priceErr) {
+        dbRejected.push({
+          rowNumber: chunk[0].rowNumber,
+          reason: `Medicine batch saved, but price batch failed: ${priceErr.message}`,
+          raw: { batchStartRow: String(chunk[0].rowNumber) },
         });
       }
     }
