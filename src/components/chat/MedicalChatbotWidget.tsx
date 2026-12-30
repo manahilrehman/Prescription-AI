@@ -37,7 +37,7 @@ const WELCOME_MESSAGE: ChatMessage = {
   id: "welcome",
   role: "assistant",
   content:
-    "Hi there! I am Prescription AI Bot. Ask me what any medicine is used for, share a symptom, or ask for a cheaper generic formula. (Replies are in simple English — ask if you want Roman Urdu!)",
+    "Hi there! I am Prescription AI Bot. Ask me what any medicine is used for, share a symptom, or ask for a cheaper generic formula — in English, Roman Urdu, or Urdu!",
   time: "Now",
 };
 
