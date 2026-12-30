@@ -141,18 +141,34 @@ export function DashboardShell({
           })}
 
           {isAdmin && (
-            <Link
-              href="/admin/medicines"
-              title={collapsed ? "Admin Catalog" : undefined}
-              className={`group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all ${
-                pathname.startsWith("/admin")
-                  ? "border border-[#398BFF]/40 bg-[#172840] text-[#F1F5FA]"
-                  : "text-[#A7B5C9] hover:bg-[#121F33] hover:text-[#F1F5FA]"
-              }`}
-            >
-              <Database className="h-4.5 w-4.5 shrink-0 text-[#398BFF]" />
-              {!collapsed && <span className="truncate">Admin Catalog</span>}
-            </Link>
+            <>
+              <Link
+                href="/admin"
+                title={collapsed ? "Admin Dashboard" : undefined}
+                className={`group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all ${
+                  pathname === "/admin"
+                    ? "border border-[#398BFF]/40 bg-[#172840] text-[#F1F5FA]"
+                    : "text-[#A7B5C9] hover:bg-[#121F33] hover:text-[#F1F5FA]"
+                }`}
+              >
+                <LayoutDashboard className="h-4.5 w-4.5 shrink-0 text-[#398BFF]" />
+                {!collapsed && (
+                  <span className="truncate">Admin Dashboard</span>
+                )}
+              </Link>
+              <Link
+                href="/admin/medicines"
+                title={collapsed ? "Admin Catalog" : undefined}
+                className={`group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all ${
+                  pathname.startsWith("/admin/medicines")
+                    ? "border border-[#398BFF]/40 bg-[#172840] text-[#F1F5FA]"
+                    : "text-[#A7B5C9] hover:bg-[#121F33] hover:text-[#F1F5FA]"
+                }`}
+              >
+                <Database className="h-4.5 w-4.5 shrink-0 text-[#398BFF]" />
+                {!collapsed && <span className="truncate">Admin Catalog</span>}
+              </Link>
+            </>
           )}
         </nav>
 
@@ -233,14 +249,24 @@ export function DashboardShell({
                   );
                 })}
                 {isAdmin && (
-                  <Link
-                    href="/admin/medicines"
-                    onClick={() => setMobileOpen(false)}
-                    className="flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium text-[#A7B5C9] hover:bg-[#121F33]"
-                  >
-                    <Database className="h-4.5 w-4.5 text-[#398BFF]" />
-                    <span>Admin Catalog</span>
-                  </Link>
+                  <>
+                    <Link
+                      href="/admin"
+                      onClick={() => setMobileOpen(false)}
+                      className="flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium text-[#A7B5C9] hover:bg-[#121F33]"
+                    >
+                      <LayoutDashboard className="h-4.5 w-4.5 text-[#398BFF]" />
+                      <span>Admin Dashboard</span>
+                    </Link>
+                    <Link
+                      href="/admin/medicines"
+                      onClick={() => setMobileOpen(false)}
+                      className="flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium text-[#A7B5C9] hover:bg-[#121F33]"
+                    >
+                      <Database className="h-4.5 w-4.5 text-[#398BFF]" />
+                      <span>Admin Catalog</span>
+                    </Link>
+                  </>
                 )}
               </nav>
               <div className="border-t border-[#24364D] p-3">
